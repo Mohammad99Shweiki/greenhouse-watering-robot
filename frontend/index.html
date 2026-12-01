@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Greenhouse Watering Robot</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="shell">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span> Greenhouse Watering Robot</div>
+      <nav role="tablist" aria-label="Robot tools">
+        <button type="button" role="tab" id="perceptron-tab" aria-controls="perceptron" aria-selected="true">Perceptron</button>
+        <button type="button" role="tab" id="planner-tab" aria-controls="planner" aria-selected="false" tabindex="-1">Route Planner</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="perceptron" role="tabpanel" aria-labelledby="perceptron-tab">
+      <h1>Perceptron</h1>
+      <p class="intro">Train and evaluate the watering model, then check an individual bed.</p>
+      <div class="grid">
+        <article class="card">
+          <h2>Train and test</h2>
+          <dl class="metrics">
+            <div><dt>Training rows</dt><dd>800</dd></div>
+            <div><dt>Test rows</dt><dd>200</dd></div>
+            <div><dt>Test accuracy</dt><dd id="accuracy">—</dd></div>
+          </dl>
+          <form id="train-form">
+            <button class="primary">Train and Test</button>
+            <p class="status" role="status"></p>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Predict for one bed</h2>
+          <form id="predict-form">
+            <div class="fields" id="prediction-fields"></div>
+            <button class="primary">Predict</button>
+            <p class="status" role="status"></p>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <section id="planner" role="tabpanel" aria-labelledby="planner-tab" hidden>
+      <h1>Route Planner</h1>
+      <p class="intro">Set up the greenhouse beds and plan a round trip from the dock.</p>
+      <form id="route-form">
+        <article class="card">
+          <div class="row"><h2>Plant beds</h2><button type="button" id="add-bed">Add bed</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Bed</th><th scope="col">X (m)</th><th scope="col">Y (m)</th><th scope="col">Moisture (%)</th><th scope="col">Temperature (°C)</th><th scope="col">Hours since watering</th><th scope="col">Actions</th></tr></thead>
+              <tbody id="beds"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card">
+          <h2>Search settings</h2>
+          <div class="fields settings">
+            <label>Initial temperature<input name="initial_temperature" type="number" value="20" step="any" required></label>
+            <label>Cooling rate<input name="cooling_rate" type="number" value="0.997" step="any" required></label>
+            <label>Random seed<input name="random_seed" type="number" value="42" min="0" step="1" required></label>
+          </div>
+          <button class="primary">Plan Route</button>
+          <p class="status" role="status"></p>
+        </article>
+      </form>
+
+      <article class="card" aria-labelledby="results-title">
+        <div class="row"><h2 id="results-title">Route results</h2><span class="badge" id="result-badge">Example data</span></div>
+        <dl class="metrics" id="route-metrics"></dl>
+        <div class="grid charts">
+          <div>
+            <h3>Greenhouse map</h3>
+            <canvas id="route-map" role="img" aria-label="Map of the dock and plant beds"></canvas>
+            <p class="legend"><span class="green">● Water</span><span class="gray">○ Skip</span><span>◆ Dock</span></p>
+            <ol id="stops" aria-label="Stops in visit order"></ol>
+          </div>
+          <div>
+            <h3>Search progress</h3>
+            <canvas id="progress" role="img" aria-label="Current and best route distance by iteration"></canvas>
+            <p class="legend"><span class="orange">━ Current distance</span><span class="green">━ Best distance so far</span></p>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

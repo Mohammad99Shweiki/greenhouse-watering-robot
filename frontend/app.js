@@ -150,7 +150,7 @@ function bindSubmit(id, endpoint, prepare, display) {
 
 bindSubmit('train-form', 'train', () => ({}), ({ test_accuracy }) => {
   document.querySelector('#accuracy').textContent = `${(test_accuracy * 100).toFixed(1)}%`;
-  return 'Training and evaluation complete.';
+  return 'Model ready.';
 });
 bindSubmit('predict-form', 'predict', valuesFrom, ({ prediction }) => prediction);
 bindSubmit('route-form', 'route', (form) => {
@@ -170,9 +170,10 @@ bindSubmit('route-form', 'route', (form) => {
   return { ...settings, beds };
 }, (result) => {
   routeResult = result;
+  document.querySelector('#route-results').hidden = false;
   document.querySelector('#result-badge').textContent = 'Calculated route';
   renderRouteResults();
-  return 'Route calculated. Follow the arrows on the greenhouse map.';
+  return 'Route calculated.';
 });
 
 const palette = { ink: '#30493b', grid: '#dce6d9', water: '#176443', skip: '#52675b', current: '#9d541c' };

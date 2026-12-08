@@ -1,6 +1,6 @@
 # Greenhouse Watering Robot
 
-Starter application for the greenhouse robot assignment. The Perceptron tab has training and evaluation controls and a form for predicting whether one bed needs water. The Route Planner has editable bed readings and coordinates, search settings, and an example of the expected route map, stop order, distance metrics, and search progress chart.
+Application for the greenhouse robot assignment. The Perceptron tab has training and evaluation controls and a form for predicting whether one bed needs water. The Route Planner has editable bed readings and coordinates, search settings, and the calculated route map, stop order, distance metrics, and search progress chart.
 
 ## Run locally
 
@@ -15,16 +15,37 @@ python -m uvicorn backend.main:app --reload
 
 Open http://127.0.0.1:8000 for the app or http://127.0.0.1:8000/docs for the API explorer. FastAPI serves both the frontend and the API.
 
+## Run with Docker
+
+```sh
+docker build -t greenhouse-watering-robot:local .
+docker run --detach --name greenhouse-watering-robot --publish 127.0.0.1:8000:8000 greenhouse-watering-robot:local
+```
+
+Open http://127.0.0.1:8000 for the app. Stop it with `docker stop greenhouse-watering-robot` and restart it with `docker start greenhouse-watering-robot`.
+
+## Backend layout
+
+- `backend/main.py` exposes the FastAPI app to Uvicorn.
+- `backend/app.py` assembles the app, initializes its state, and mounts the frontend.
+- `backend/routes/` registers API paths and their controller functions.
+- `backend/controllers/` handles API requests and coordinates model training and prediction.
+- `backend/models/` contains the perceptron and its training algorithm.
+- `backend/schemas/` defines request validation.
+- `backend/utils/` loads and scales CSV examples for training and evaluation.
+
 ## API
 
-| Method | Path | Starter behavior |
+| Method | Path | Behavior |
 | --- | --- | --- |
 | GET | `/api/health` | Reports service health |
-| POST | `/api/train` | Returns HTTP 501 |
-| POST | `/api/predict` | Validates bed readings, then returns HTTP 501 |
-| POST | `/api/route` | Validates bed readings, coordinates, and search settings, then returns HTTP 501 |
+| POST | `/api/train` | Trains a perceptron and returns held-out test accuracy as a fraction |
+| POST | `/api/predict` | Validates readings and returns Water (+1) or Skip (−1) after training |
+| POST | `/api/route` | Accepts beds with `name`, `x`, `y`, and a nested `readings` object, and returns predicted bed labels, starting/best routes, and distance history |
 
-The route results displayed in the UI are a fixed example. Model training, prediction, and route optimization are pending. The assignment mentions four search settings and lists initial temperature, cooling rate, and random seed. The UI and API use those three listed settings.
+Use **Train and Test** before predicting. The perceptron uses the assignment’s feature scaling and selects its best epoch by accuracy on the training split. It evaluates the selected model on the test split. The model lives in memory, so train again after restarting the server.
+
+Route Planner classifies the submitted beds with the trained perceptron, then uses simulated annealing to reduce Euclidean round-trip distance. The initial visit order is seeded and shuffled. Each candidate swaps two stops. Improvements are accepted, and longer routes are accepted with probability exp(−distance increase / temperature). Search stops after 5,000 iterations or below temperature 1e-8. The best route is saved throughout the search. The map, metrics, and progress chart show the last submitted route. The assignment mentions four search settings and lists initial temperature, cooling rate, and random seed. The UI and API use those three listed settings.
 
 ## Assignment files
 

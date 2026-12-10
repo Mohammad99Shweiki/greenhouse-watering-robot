@@ -168,6 +168,11 @@ def optimize(
         else 0.0
     )
 
+    distances = {distance_metric: best_distance}
+    other_metric = "euclidean" if distance_metric == "manhattan" else "manhattan"
+    other_distance = route_distance(best, points, other_metric)
+    distances[other_metric] = other_distance if isfinite(other_distance) else None
+
     return {
         "points": points,
         "order": best,
@@ -180,6 +185,7 @@ def optimize(
         "savingsPercentage": savings_percentage,
 
         "distanceMetric": distance_metric,
+        "bestRouteDistances": distances,
 
         "current": [row["current"] for row in history],
         "best": [row["best"] for row in history],

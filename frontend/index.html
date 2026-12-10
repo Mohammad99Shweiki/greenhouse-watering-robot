@@ -8,79 +8,230 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <header>
-    <div class="shell">
-      <div class="brand">Greenhouse Watering Robot</div>
-      <nav role="tablist" aria-label="Robot tools">
-        <button type="button" role="tab" id="perceptron-tab" aria-controls="perceptron" aria-selected="true">Perceptron</button>
-        <button type="button" role="tab" id="planner-tab" aria-controls="planner" aria-selected="false" tabindex="-1">Route Planner</button>
-      </nav>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M8 15.5C8 11.2 11.2 8 15.5 8C15.5 12.3 12.3 15.5 8 15.5Z" fill="currentColor"/>
+            <circle cx="8" cy="16" r="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand">Greenhouse Watering Robot</div>
+          <p class="brand-sub">Perceptron bed classifier &amp; simulated annealing route optimizer</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="model-pill" id="model-pill" data-ready="false">Model: Not trained</span>
+        <nav role="tablist" aria-label="Robot tools">
+          <button type="button" role="tab" id="perceptron-tab" aria-controls="perceptron" aria-selected="true">Perceptron</button>
+          <button type="button" role="tab" id="planner-tab" aria-controls="planner" aria-selected="false" tabindex="-1">Route Planner</button>
+        </nav>
+      </div>
     </div>
   </header>
 
   <main class="shell">
     <section id="perceptron" role="tabpanel" aria-labelledby="perceptron-tab">
-      <div class="grid">
+      <div class="grid two-col">
         <article class="card">
-          <h2>Train and test</h2>
-          <dl class="metrics">
-            <div><dt>Training rows</dt><dd>800</dd></div>
-            <div><dt>Test rows</dt><dd>200</dd></div>
-            <div><dt>Test accuracy</dt><dd id="accuracy">—</dd></div>
+          <div class="card-head">
+            <div>
+              <h2>Train and test</h2>
+              <p class="card-sub">Fit on 800 greenhouse rows (100 epochs, seed 42) and evaluate on 200 held-out beds.</p>
+            </div>
+            <span class="badge" id="train-badge">Untrained</span>
+          </div>
+
+          <dl class="metrics three-up">
+            <div class="metric-tile">
+              <dt>Training rows</dt>
+              <dd>800</dd>
+            </div>
+            <div class="metric-tile">
+              <dt>Test rows</dt>
+              <dd>200</dd>
+            </div>
+            <div class="metric-tile accent">
+              <dt>Test accuracy</dt>
+              <dd id="accuracy">—</dd>
+            </div>
           </dl>
-          <form id="train-form">
-            <button class="primary">Train and Test</button>
+
+          <div class="accuracy-meter" aria-hidden="true">
+            <div class="accuracy-track">
+              <div class="accuracy-fill" id="accuracy-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="scaling-strip" aria-label="Feature scaling applied">
+            <span><strong>Scaling:</strong></span>
+            <code>moisture / 100</code>
+            <code>(temp − 10) / 35</code>
+            <code>hours / 120</code>
+          </div>
+
+          <form id="train-form" class="form-footer">
+            <div class="btn-row">
+              <button class="primary">Train and Test</button>
+            </div>
             <p class="status" role="status"></p>
           </form>
         </article>
+
         <article class="card">
-          <h2>Check a bed</h2>
+          <div class="card-head">
+            <div>
+              <h2>Check a bed</h2>
+              <p class="card-sub">Enter sensor readings for one plant bed to predict Water (+1) or Skip (−1).</p>
+            </div>
+            <div class="preset-group" aria-label="Sample sensor presets">
+              <button type="button" class="chip-btn" data-preset="dry">Dry &amp; hot</button>
+              <button type="button" class="chip-btn" data-preset="moist">Cool &amp; damp</button>
+            </div>
+          </div>
+
           <form id="predict-form">
             <div class="fields" id="prediction-fields"></div>
-            <button class="primary">Predict</button>
-            <p class="status" role="status"></p>
+            <div class="form-footer">
+              <div class="btn-row">
+                <button class="primary">Predict</button>
+              </div>
+              <p class="status" role="status"></p>
+            </div>
           </form>
         </article>
       </div>
     </section>
 
     <section id="planner" role="tabpanel" aria-labelledby="planner-tab" hidden>
-      <form id="route-form">
+      <form id="route-form" class="stack">
         <article class="card">
-          <div class="row"><h2>Plant beds</h2><button type="button" id="add-bed">Add bed</button></div>
+          <div class="card-head">
+            <div>
+              <h2>Plant beds <span class="count-pill" id="bed-count">4 beds</span></h2>
+              <p class="card-sub">The trained perceptron classifies each bed; simulated annealing visits every <strong>Water</strong> bed from Dock <code>(0, 0)</code>.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="ghost-btn" id="reset-beds">Reset example</button>
+              <button type="button" id="add-bed">+ Add bed</button>
+            </div>
+          </div>
+
           <div class="table-wrap">
             <table>
-              <thead><tr><th scope="col">Bed</th><th scope="col">X (m)</th><th scope="col">Y (m)</th><th scope="col">Moisture (%)</th><th scope="col">Temperature (°C)</th><th scope="col">Hours since watering</th><th scope="col">Actions</th></tr></thead>
+              <thead>
+                <tr>
+                  <th scope="col">Bed</th>
+                  <th scope="col">X (m)</th>
+                  <th scope="col">Y (m)</th>
+                  <th scope="col">Moisture (%)</th>
+                  <th scope="col">Temperature (°C)</th>
+                  <th scope="col">Hours dry</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="col-actions">Actions</th>
+                </tr>
+              </thead>
               <tbody id="beds"></tbody>
             </table>
           </div>
         </article>
+
         <article class="card">
-          <h2>Search settings</h2>
-          <div class="fields settings">
-            <label>Initial temperature<input name="initial_temperature" type="number" value="20" step="any" required></label>
-            <label>Cooling rate<input name="cooling_rate" type="number" value="0.997" step="any" required></label>
-            <label>Random seed<input name="random_seed" type="number" value="42" min="0" step="1" required></label>
+          <div class="card-head">
+            <div>
+              <h2>Search settings</h2>
+              <p class="card-sub">Choose how to measure travel and configure the route search.</p>
+            </div>
           </div>
-          <button class="primary">Plan Route</button>
-          <p class="status" role="status"></p>
+
+          <div class="fields settings">
+            <label>
+              <span class="label-title">Distance metric</span>
+              <select name="distance_metric">
+                <option value="manhattan">Manhattan</option>
+                <option value="euclidean">Euclidean</option>
+              </select>
+              <span class="field-hint">Grid travel or straight-line travel</span>
+            </label>
+            <label>
+              <span class="label-title">Initial temperature</span>
+              <input name="initial_temperature" type="number" value="20" step="any" min="0.0001" required>
+              <span class="field-hint">Allowed: greater than 0</span>
+            </label>
+            <label>
+              <span class="label-title">Cooling rate</span>
+              <input name="cooling_rate" type="number" value="0.997" step="any" min="0.0001" max="0.999999" required>
+              <span class="field-hint">Allowed: between 0 and 1</span>
+            </label>
+            <label>
+              <span class="label-title">Random seed</span>
+              <input name="random_seed" type="number" value="42" min="0" step="1" required>
+              <span class="field-hint">Allowed: integer ≥ 0</span>
+            </label>
+          </div>
+
+          <div class="form-footer inline-submit">
+            <div class="btn-row">
+              <button class="primary">Plan Route</button>
+            </div>
+            <p class="status" role="status"></p>
+          </div>
         </article>
       </form>
 
-      <article class="card" id="route-results" aria-labelledby="results-title" hidden>
-        <div class="row"><h2 id="results-title">Route results</h2><span class="badge" id="result-badge">Awaiting route</span></div>
-        <dl class="metrics" id="route-metrics"></dl>
-        <div class="grid charts">
+      <article class="card results-card" id="route-results" aria-labelledby="results-title" hidden>
+        <div class="card-head">
           <div>
-            <h3>Greenhouse map</h3>
-            <canvas id="route-map" role="img" aria-label="Map of the dock and plant beds"></canvas>
-            <p class="legend"><span class="green">● Water</span><span class="gray">○ Skip</span><span>◆ Dock</span><span class="green">➜ Travel direction</span></p>
+            <h2 id="results-title">Route results</h2>
+            <p class="card-sub" id="results-subtitle">Shortest round trip found from Dock (0, 0) through all beds needing water.</p>
+          </div>
+          <span class="badge" id="result-badge">Awaiting route</span>
+        </div>
+
+        <dl class="metrics" id="route-metrics"></dl>
+
+        <div class="grid charts">
+          <div class="chart-panel">
+            <div class="chart-head">
+              <h3>Greenhouse map</h3>
+              <div class="btn-row compact">
+                <button type="button" class="chip-btn" id="play-route">▶ Play route</button>
+                <button type="button" class="chip-btn" id="reset-route">Reset</button>
+              </div>
+            </div>
+            <div class="canvas-frame">
+              <canvas id="route-map" role="img" aria-label="Map of the dock and plant beds"></canvas>
+            </div>
+            <div class="legend-bar">
+              <p class="legend">
+                <span class="green">● Water</span>
+                <span class="gray">○ Skip</span>
+                <span>◆ Dock (0, 0)</span>
+                <span class="orange">⊙ Robot</span>
+              </p>
+              <span class="playback-note" id="playback-status"></span>
+            </div>
             <ol id="stops" aria-label="Stops in visit order"></ol>
           </div>
-          <div>
-            <h3>Search progress</h3>
-            <canvas id="progress" role="img" aria-label="Current and best route distance by iteration"></canvas>
-            <p class="legend"><span class="orange">━ Current distance</span><span class="green">━ Best distance so far</span></p>
+
+          <div class="chart-panel">
+            <div class="chart-head">
+              <h3>Search progress</h3>
+              <span class="chart-note" id="iteration-note"></span>
+            </div>
+            <div class="canvas-frame">
+              <canvas id="progress" role="img" aria-label="Current and best route distance by iteration"></canvas>
+            </div>
+            <div class="legend-bar">
+              <p class="legend">
+                <span class="orange">━ Current distance (m)</span>
+                <span class="green">━ Best distance so far (m)</span>
+              </p>
+            </div>
           </div>
         </div>
       </article>

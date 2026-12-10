@@ -25,6 +25,12 @@ def plan_route(request: RouteRequest, http_request: Request):
             "kind": "water" if model.predict(features) == 1 else "skip",
         })
     try:
-        return optimize(points, request.initial_temperature, request.cooling_rate, request.random_seed)
+        return optimize(
+            points,
+            request.initial_temperature,
+            request.cooling_rate,
+            request.random_seed,
+            distance_metric=request.distance_metric,
+        )
     except ValueError as error:
         raise HTTPException(422, str(error)) from error

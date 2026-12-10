@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -21,3 +21,4 @@ class RouteRequest(BaseModel):
     initial_temperature: float = Field(default=20, gt=0, allow_inf_nan=False)
     cooling_rate: float = Field(default=0.997, gt=0, lt=1)
     random_seed: Annotated[int, Field(ge=0, strict=True)] = 42
+    distance_metric: Literal["manhattan", "euclidean"] = "manhattan"
